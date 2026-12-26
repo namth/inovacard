@@ -13,9 +13,8 @@ add_action('rest_api_init', function(){
         type    => ['like', 'dislike', 'used'] là loại cập nhật, sẽ chỉ định cập nhật vào trường dữ liệu nào
 */
 function update_card(WP_REST_Request $request){
-    $data  = $request->get_body_params();
-    $postid = $data['postID'];
-    $type   = $data['type'];
+    $postid = absint($request->get_param('postID'));
+    $type   = sanitize_text_field($request->get_param('type'));
     
     if (in_array($type, ['like', 'dislike', 'used'])) {
         $key_update = $type=='used'?'field_6295e78ac88fe':'field_6295e77bc88fd';
@@ -23,12 +22,14 @@ function update_card(WP_REST_Request $request){
     
         if ($postid && (get_post_status($postid) == 'publish')) {
             # lấy số liệu
-            $temp = get_field($key_update, $postid);
+            $temp = (int) get_field($key_update, $postid);
             # tính toán tăng giảm số lượng
-            if (($type == 'dislike') && ($temp > 0)) {
-                $temp--;
+            if ($type === 'dislike') {
+                $temp = max(0, $temp - 1);
                 $key_name = 'like';
-            } else $temp++;
+            } else {
+                $temp++;
+            }
             # update số liệu
             update_field($key_update, $temp, $postid);
     

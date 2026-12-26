@@ -226,3 +226,12 @@ function component_replace($html) {
         return $html;
     }
 }
+
+// Security: block public user enumeration via REST API
+add_filter('rest_endpoints', function($endpoints) {
+    if ( ! is_user_logged_in() ) {
+        unset($endpoints['/wp/v2/users']);
+        unset($endpoints['/wp/v2/users/(?P<id>[\d]+)']);
+    }
+    return $endpoints;
+});
